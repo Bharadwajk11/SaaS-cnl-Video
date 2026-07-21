@@ -501,82 +501,65 @@ export const Scene4_RealTimeDashboard: React.FC = () => {
   const frame = useCurrentFrame();
   const { fps } = useVideoConfig();
 
-  // Phase 1: Isometric dolly-out arrival (0-35)
+  // Phase 1: Flat dolly-up arrival (0-35)
   const arrivalP = easeOutExpo(prog(frame, 0, 35));
-  const browserTy = interpolate(arrivalP, [0, 1], [70, 0]);
-  const browserTx = interpolate(arrivalP, [0, 1], [25, 0]);
-  const browserSc = interpolate(arrivalP, [0, 1], [1.12, 1.0]);
+  const browserTy = interpolate(arrivalP, [0, 1], [100, 0]);
+  const browserSc = interpolate(arrivalP, [0, 1], [0.94, 1.0]);
 
   // Title mask reveal (0-28)
   const titleP = easeOutExpo(prog(frame, 0, 28));
-  const titleY  = interpolate(titleP, [0, 1], [-100, 0]);
+  const titleY  = interpolate(titleP, [0, 1], [30, 0]);
   const titleOp = easeOut(prog(frame, 0, 20));
 
   return (
-    <AbsoluteFill style={{ overflow: "hidden", fontFamily: inter }}>
-      {/* ── Background ── */}
-      <AbsoluteFill style={{
-        background: "linear-gradient(150deg, #f2f5ff 0%, #eef3ff 40%, #f8fbff 100%)",
-      }}>
-        <div style={{
-          position: "absolute", inset: 0,
-          backgroundImage: "radial-gradient(circle, #bcc8e6 1px, transparent 1px)",
-          backgroundSize: "30px 30px", opacity: 0.26,
-        }}/>
-      </AbsoluteFill>
+    <AbsoluteFill style={{ overflow: "hidden", fontFamily: inter, backgroundColor: "#e2e8f0" }}>
+      {/* ── Background (Split blue/gray like screenshot) ── */}
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "45%", backgroundColor: "#3b82f6" }} />
+      {/* The orange curved accent line from the screenshot */}
+      <svg width="400" height="400" viewBox="0 0 400 400" style={{ position: "absolute", top: -50, right: 50, zIndex: 0, opacity: 0.8 }}>
+        <path d="M 250 -50 C 450 -50, 450 150, 450 350" fill="none" stroke="#f59e0b" strokeWidth="8" />
+      </svg>
 
-      {/* ── Top title ── */}
+      {/* ── Top title (Scene 0 Slow System style) ── */}
       <div style={{
-        position: "absolute", top: 36, left: 0, right: 0,
-        display: "flex", alignItems: "center", justifyContent: "center", gap: 14,
+        position: "absolute", top: 70, left: 0, right: 0,
+        display: "flex", alignItems: "center", justifyContent: "center",
         opacity: titleOp,
         overflow: "hidden",
+        zIndex: 10
       }}>
-        {/* Blue 2×2 grid icon */}
-        <div style={{
-          display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, width: 36, height: 36,
-          transform: `translateY(${titleY}%)`,
-        }}>
-          {[0,1,2,3].map(i => (
-            <div key={i} style={{ background: BLUE, borderRadius: 4 }}/>
-          ))}
-        </div>
-        {/* Title */}
-        <div style={{ overflow: "hidden" }}>
+        <div style={{ overflow: "hidden", padding: "10px" }}>
           <span style={{
             display: "block", fontFamily: inter,
-            fontSize: 52, fontWeight: 800,
-            color: NAVY, letterSpacing: "-0.03em", lineHeight: 1,
-            transform: `translateY(${titleY}%)`,
+            fontSize: 72, fontWeight: 700,
+            color: "#ffffff", letterSpacing: "-0.025em", lineHeight: 1,
+            textShadow: "0 4px 26px rgba(0,0,0,0.55)",
+            transform: \`translateY(\${titleY}px)\`,
           }}>
             Real-Time Dashboard
           </span>
         </div>
       </div>
 
-      {/* ── 3D perspective wrapper ── */}
+      {/* ── Flat browser wrapper (2D) ── */}
       <div style={{
         position: "absolute", inset: 0,
         display: "flex", alignItems: "center", justifyContent: "center",
-        paddingTop: 90,
-        perspective: "1500px",
+        paddingTop: 150,
+        zIndex: 20
       }}>
         {/* Browser window */}
         <div style={{
-          width: 1200, height: 710,
-          transform: `translateY(${browserTy}px) translateX(${browserTx}px) scale(${browserSc}) rotateX(12deg) rotateY(-14deg) rotateZ(2deg)`,
+          width: 1400, height: 780,
+          transform: \`translateY(\${browserTy}px) scale(\${browserSc})\`,
           transformOrigin: "center center",
           willChange: "transform",
-          borderRadius: 14,
+          borderRadius: 24,
           overflow: "hidden",
           background: "#ffffff",
-          boxShadow: [
-            "0 60px 180px rgba(15,40,140,0.22)",
-            "0 30px 80px rgba(15,40,140,0.14)",
-            "0 10px 30px rgba(0,0,0,0.1)",
-            "0 2px 8px rgba(0,0,0,0.06)",
-          ].join(", "),
+          boxShadow: "0 40px 100px rgba(0,0,0,0.15), 0 10px 40px rgba(0,0,0,0.1)",
           display: "flex", flexDirection: "column",
+          border: "4px solid #f8fafc"
         }}>
           {/* Browser chrome */}
           <BrowserChrome />

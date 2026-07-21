@@ -1,5 +1,6 @@
 import React from "react";
 import { AbsoluteFill } from "remotion";
+import { APP_BG } from "./theme";
 
 /**
  * GlobalSaaSWrapper — consistent light background across all scenes.
@@ -8,7 +9,7 @@ export const GlobalSaaSWrapper: React.FC<{ children: React.ReactNode }> = ({ chi
     return (
         <AbsoluteFill
             style={{
-                background: "linear-gradient(165deg, #f2f5ff 0%, #edf2ff 45%, #f8faff 100%)",
+                background: APP_BG,
                 overflow: "hidden",
             }}
         >

@@ -8,9 +8,19 @@ import {
     Sequence,
 } from "remotion";
 import { inter } from "../shared/fonts";
+import { APP_BG } from "../shared/theme";
 import { CodedDashboard } from "../ui/CodedDashboard";
 import { CodedSmartInsights } from "../ui/CodedSmartInsights";
 import { CodedCustomerPortal } from "../ui/CodedCustomerPortal";
+
+const SplitBackground = () => (
+    <AbsoluteFill style={{ backgroundColor: "#f1f5f9" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "45%", backgroundColor: "#3b82f6" }} />
+        <svg width="400" height="400" viewBox="0 0 400 400" style={{ position: "absolute", top: -50, right: 50, zIndex: 0, opacity: 0.8 }}>
+            <path d="M 250 -50 C 450 -50, 450 150, 450 350" fill="none" stroke="#f59e0b" strokeWidth="8" />
+        </svg>
+    </AbsoluteFill>
+);
 
 export const Scene4_Dashboard: React.FC = () => {
 
@@ -156,22 +166,8 @@ const DashboardPhase: React.FC = () => {
     return (
         <AbsoluteFill style={{ overflow: "hidden" }}>
 
-            {/* ── Light background (overrides GlobalSaaSWrapper dark) ── */}
-            <AbsoluteFill style={{
-                background: "linear-gradient(165deg, #f2f5ff 0%, #edf2ff 45%, #f8faff 100%)",
-            }}>
-                <div style={{
-                    position: "absolute", inset: 0,
-                    backgroundImage: "radial-gradient(circle, #b0c2ee 1px, transparent 1px)",
-                    backgroundSize: "34px 34px", opacity: 0.32,
-                }}/>
-                <div style={{
-                    position: "absolute",
-                    left: "12%", right: "12%", top: "20%", bottom: "8%",
-                    background: "radial-gradient(circle, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0) 70%)",
-                    filter: "blur(45px)", pointerEvents: "none",
-                }}/>
-            </AbsoluteFill>
+            {/* ── App background (consistent across all scenes) ── */}
+            <SplitBackground />
 
             {/* ── Title row ── */}
             <div style={{
@@ -179,17 +175,17 @@ const DashboardPhase: React.FC = () => {
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 15,
                 opacity: titleP,
                 transform: `translateY(${titleY}px)`,
+                zIndex: 10
             }}>
                 {/* 4-squares grid icon */}
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none">
-                    <rect x="2"  y="2"  width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="13" y="2"  width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="2"  y="13" width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#2563eb"/>
+                    <rect x="2"  y="2"  width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="13" y="2"  width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="2"  y="13" width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#ffffff"/>
                 </svg>
                 <span style={{
-                    fontFamily: inter, fontSize: 54, fontWeight: 800,
-                    color: "#0c1a3a", letterSpacing: "-0.025em", lineHeight: 1,
+                    fontFamily: inter, fontSize: 72, fontWeight: 700, color: "#ffffff", letterSpacing: "-0.025em", lineHeight: 1, textShadow: "0 4px 26px rgba(0,0,0,0.55)"
                 }}>
                     Real-Time Dashboard
                 </span>
@@ -197,13 +193,14 @@ const DashboardPhase: React.FC = () => {
 
             {/* ── Subtitle ── */}
             <div style={{
-                position: "absolute", top: 124, left: 0, right: 0,
+                position: "absolute", top: 134, left: 0, right: 0,
                 display: "flex", justifyContent: "center",
                 opacity: subP,
                 transform: `translateY(${subY}px)`,
+                zIndex: 10
             }}>
                 <span style={{
-                    fontFamily: inter, fontSize: 20, fontWeight: 400, color: "#6b7a99",
+                    fontFamily: inter, fontSize: 22, fontWeight: 500, color: "rgba(255,255,255,0.9)", textShadow: "0 2px 10px rgba(0,0,0,0.3)"
                 }}>
                     Live insights. Smarter decisions. Better business outcomes.
                 </span>
@@ -218,11 +215,7 @@ const DashboardPhase: React.FC = () => {
                 transform: `translateY(${browserY}px) scale(${zoom})`,
                 transformOrigin: `${ox}px ${oy}px`,
                 borderRadius: 14,
-                boxShadow: [
-                    "0 40px 100px rgba(20,50,120,0.18)",
-                    "0 14px 38px rgba(20,50,120,0.11)",
-                    "0 0 0 1px rgba(160,185,230,0.55)",
-                ].join(","),
+                boxShadow: "0 50px 120px rgba(0,0,0,0.25), 0 20px 50px rgba(0,0,0,0.15)",
                 overflow: "hidden",
                 zIndex: 5,
                 willChange: "transform",
@@ -443,43 +436,32 @@ const SmartInsightsPhase: React.FC = () => {
         <AbsoluteFill style={{ overflow: "hidden" }}>
 
             {/* ── Light background ── */}
-            <AbsoluteFill style={{ background: "linear-gradient(165deg, #f2f5ff 0%, #edf2ff 45%, #f8faff 100%)" }}>
-                <div style={{
-                    position: "absolute", inset: 0,
-                    backgroundImage: "radial-gradient(circle, #b0c2ee 1px, transparent 1px)",
-                    backgroundSize: "34px 34px", opacity: 0.32,
-                }}/>
-                <div style={{
-                    position: "absolute", left: "12%", right: "12%", top: "20%", bottom: "8%",
-                    background: "radial-gradient(circle, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0) 70%)",
-                    filter: "blur(45px)", pointerEvents: "none",
-                }}/>
-            </AbsoluteFill>
+            <SplitBackground />
 
             {/* ── Title ── */}
             <div style={{
                 position: "absolute", top: 54, left: 0, right: 0,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 16,
-                opacity: titleP, transform: `translateY(${titleY}px)`,
+                opacity: titleP, transform: `translateY(${titleY}px)`, zIndex: 10
             }}>
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none">
-                    <rect x="2"  y="2"  width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="13" y="2"  width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="2"  y="13" width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#2563eb"/>
+                    <rect x="2"  y="2"  width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="13" y="2"  width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="2"  y="13" width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#ffffff"/>
                 </svg>
-                <span style={{ fontFamily: inter, fontSize: 54, fontWeight: 800, color: "#0c1a3a", letterSpacing: "-0.025em", lineHeight: 1 }}>
+                <span style={{ fontFamily: inter, fontSize: 72, fontWeight: 700, color: "#ffffff", letterSpacing: "-0.025em", lineHeight: 1, textShadow: "0 4px 26px rgba(0,0,0,0.55)" }}>
                     Smart Insights
                 </span>
             </div>
 
             {/* ── Subtitle ── */}
             <div style={{
-                position: "absolute", top: 124, left: 0, right: 0,
+                position: "absolute", top: 134, left: 0, right: 0,
                 display: "flex", justifyContent: "center",
-                opacity: subP, transform: `translateY(${subY}px)`,
+                opacity: subP, transform: `translateY(${subY}px)`, zIndex: 10
             }}>
-                <span style={{ fontFamily: inter, fontSize: 20, fontWeight: 400, color: "#6b7a99" }}>
+                <span style={{ fontFamily: inter, fontSize: 22, fontWeight: 500, color: "rgba(255,255,255,0.9)", textShadow: "0 2px 10px rgba(0,0,0,0.3)" }}>
                     Actionable insights. Proactive alerts. Smarter business decisions.
                 </span>
             </div>
@@ -492,7 +474,7 @@ const SmartInsightsPhase: React.FC = () => {
                 transform: `translateY(${browserY}px) scale(${zoom})`,
                 transformOrigin: `${SALES_LX}px ${SALES_LY}px`,
                 borderRadius: 14,
-                boxShadow: ["0 40px 100px rgba(20,50,120,0.18)", "0 14px 38px rgba(20,50,120,0.11)", "0 0 0 1px rgba(160,185,230,0.55)"].join(","),
+                boxShadow: "0 50px 120px rgba(0,0,0,0.25), 0 20px 50px rgba(0,0,0,0.15)",
                 overflow: "hidden", zIndex: 5, willChange: "transform",
             }}>
                 {/* Chrome bar */}
@@ -662,44 +644,33 @@ const CustomerPortalPhase: React.FC = () => {
         <AbsoluteFill style={{ overflow: "hidden" }}>
 
             {/* ── Light background (consistent with all phases) ── */}
-            <AbsoluteFill style={{ background: "linear-gradient(165deg, #f2f5ff 0%, #edf2ff 45%, #f8faff 100%)" }}>
-                <div style={{
-                    position: "absolute", inset: 0,
-                    backgroundImage: "radial-gradient(circle, #b0c2ee 1px, transparent 1px)",
-                    backgroundSize: "34px 34px", opacity: 0.32,
-                }}/>
-                <div style={{
-                    position: "absolute", left: "12%", right: "12%", top: "20%", bottom: "8%",
-                    background: "radial-gradient(circle, rgba(255,255,255,0.82) 0%, rgba(255,255,255,0) 70%)",
-                    filter: "blur(45px)", pointerEvents: "none",
-                }}/>
-            </AbsoluteFill>
+            <SplitBackground />
 
             {/* ── Title ── */}
             <div style={{
                 position: "absolute", top: 54, left: 0, right: 0,
                 display: "flex", alignItems: "center", justifyContent: "center", gap: 16,
                 opacity: titleP * exitOpacity,
-                transform: `translateY(${titleY + exitY}px)`,
+                transform: `translateY(${titleY + exitY}px)`, zIndex: 10
             }}>
                 <svg width="46" height="46" viewBox="0 0 24 24" fill="none">
-                    <rect x="2"  y="2"  width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="13" y="2"  width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="2"  y="13" width="9" height="9" rx="1.5" fill="#2563eb"/>
-                    <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#2563eb"/>
+                    <rect x="2"  y="2"  width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="13" y="2"  width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="2"  y="13" width="9" height="9" rx="1.5" fill="#ffffff"/>
+                    <rect x="13" y="13" width="9" height="9" rx="1.5" fill="#ffffff"/>
                 </svg>
-                <span style={{ fontFamily: inter, fontSize: 54, fontWeight: 800, color: "#0c1a3a", letterSpacing: "-0.025em", lineHeight: 1 }}>
+                <span style={{ fontFamily: inter, fontSize: 72, fontWeight: 700, color: "#ffffff", letterSpacing: "-0.025em", lineHeight: 1, textShadow: "0 4px 26px rgba(0,0,0,0.55)" }}>
                     Customer Portal
                 </span>
             </div>
 
             {/* ── Subtitle ── */}
             <div style={{
-                position: "absolute", top: 124, left: 0, right: 0,
+                position: "absolute", top: 134, left: 0, right: 0,
                 display: "flex", justifyContent: "center",
-                opacity: subP * exitOpacity, transform: `translateY(${subY + exitY}px)`,
+                opacity: subP * exitOpacity, transform: `translateY(${subY + exitY}px)`, zIndex: 10
             }}>
-                <span style={{ fontFamily: inter, fontSize: 20, fontWeight: 400, color: "#6b7a99" }}>
+                <span style={{ fontFamily: inter, fontSize: 22, fontWeight: 500, color: "rgba(255,255,255,0.9)", textShadow: "0 2px 10px rgba(0,0,0,0.3)" }}>
                     Self-service portal for your customers. Anytime, anywhere.
                 </span>
             </div>
@@ -711,7 +682,7 @@ const CustomerPortalPhase: React.FC = () => {
                 opacity: browserP * exitOpacity,
                 transform: `translateY(${browserY + exitY}px) scale(${exitScale}) rotateY(${exitRotateY}deg)`,
                 borderRadius: 14,
-                boxShadow: ["0 40px 100px rgba(20,50,120,0.18)", "0 14px 38px rgba(20,50,120,0.11)", "0 0 0 1px rgba(160,185,230,0.55)"].join(","),
+                boxShadow: "0 50px 120px rgba(0,0,0,0.25), 0 20px 50px rgba(0,0,0,0.15)",
                 overflow: "hidden", zIndex: 5,
             }}>
                 {/* Chrome bar */}

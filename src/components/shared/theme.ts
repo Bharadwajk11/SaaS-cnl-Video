@@ -1,4 +1,9 @@
 // C&L Cloud ERP - premium blue SaaS film system.
+
+// Canonical app background — used by EVERY scene for a consistent look.
+export const APP_BG =
+    "radial-gradient(130% 120% at 50% 40%, #f3f5ff 0%, #e4e9fc 45%, #cdd6f5 100%)";
+
 export const COLORS = {
     // Primary Navy (sidebar, topbar, structural elements)
     primary: "#1d4ed8",

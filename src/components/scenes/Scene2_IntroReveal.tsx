@@ -1,6 +1,7 @@
 import React from "react";
 import { AbsoluteFill, useCurrentFrame, interpolate } from "remotion";
 import { inter } from "../shared/fonts";
+import { APP_BG } from "../shared/theme";
 import { CodedDashboard } from "../ui/CodedDashboard";
 
 // ═══════════════════════════════════════════════════════════════
@@ -747,42 +748,63 @@ const SmartInsightsPanel: React.FC<{ frame: number }> = ({ frame }) => {
 export const Scene2_IntroReveal: React.FC = () => {
   const frame = useCurrentFrame();
 
-  // Phase 1 — cinematic establishing zoom
-  const phase1 = easeOutCubic(prog(frame, 0, 30));
-  const cameraScale = interpolate(phase1, [0, 1], [1.35, 1.0]);
-  const cameraY    = interpolate(phase1, [0, 1], [-80, 0]);
+  // ── Lay-flat rise reveal: panel starts tilted back + small, rises to flat/full ──
+  // gentle (quadratic) ease so the tilt stays visible across the whole 0→45 rise
+  const revealP  = easeOut(prog(frame, 0, 45));
+  const riseRotX = interpolate(revealP, [0, 1], [45, 0]);
+  const riseScale = interpolate(revealP, [0, 1], [0.8, 1]);
+  const riseY     = interpolate(revealP, [0, 1], [220, 0]);
 
-  // Typography reveal
-  const introP = easeOutCubic(prog(frame, 3, 22));
-  const titleP  = easeOutCubic(prog(frame, 7, 28));
-  const tagP    = easeOutCubic(prog(frame, 13, 32));
+  // ── Slow continuous camera push-in after the panel settles (frame 50 → end) ──
+  const cameraScale = interpolate(frame, [50, 150], [1.0, 1.05], {
+    extrapolateLeft: "clamp",
+    extrapolateRight: "clamp",
+  });
+
+  // Typography reveal — heading slides in ~frame 20, sub-heading ~frame 30
+  const introP = easeOutCubic(prog(frame, 12, 30));
+  const titleP  = easeOutCubic(prog(frame, 20, 42));
+  const tagP    = easeOutCubic(prog(frame, 30, 50));
 
   return (
     <AbsoluteFill style={{ overflow: "hidden", fontFamily: inter }}>
-      {/* Background */}
-      <AbsoluteFill style={{
-        background: "linear-gradient(165deg, #f2f5ff 0%, #edf2ff 45%, #f8faff 100%)",
-      }}>
-        {/* Subtle dot grid */}
-        <div style={{
-          position: "absolute", inset: 0,
-          backgroundImage: "radial-gradient(circle, #b0c2ee 1px, transparent 1px)",
-          backgroundSize: "34px 34px", opacity: 0.35,
-        }}/>
-        {/* Center light glow behind the dashboard */}
-        <div style={{
-          position: "absolute",
-          left: "20%", right: "20%", top: "15%", bottom: "20%",
-          background: "radial-gradient(circle, rgba(255,255,255,0.75) 0%, rgba(255,255,255,0) 70%)",
-          filter: "blur(40px)",
-          pointerEvents: "none",
-        }}/>
+      {/* Background — Split Blue/Gray to match the second image */}
+      <AbsoluteFill style={{ backgroundColor: "#f1f5f9" }}>
+        <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: 420, backgroundColor: "#3b82f6" }} />
+        {/* Floating Icons (Matching the reference corners) */}
+        {/* Bottom Left: Blue Bar Chart */}
+        <FloatToken x={200} y={750} z={50} size={70} bg={BLUE} frame={frame} phaseOffset={0}>
+          <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+          </svg>
+        </FloatToken>
+
+        {/* Top Right: Purple Line Chart */}
+        <FloatToken x={1600} y={150} z={80} size={64} bg="#7c3aed" frame={frame} phaseOffset={30}>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+        </FloatToken>
+
+        {/* Bottom Right: White Bell */}
+        <FloatToken x={1650} y={800} z={60} size={76} bg="#fff" frame={frame} phaseOffset={60}>
+          <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke={BLUE} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+          </svg>
+        </FloatToken>
+
+        {/* Bottom Left/Mid: White Pie Chart */}
+        <FloatToken x={400} y={850} z={30} size={60} bg="#fff" frame={frame} phaseOffset={90}>
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke={BLUE} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M21.21 15.89A10 10 0 1 1 8 2.83"/><path d="M22 12A10 10 0 0 0 12 2v10z"/>
+          </svg>
+        </FloatToken>
       </AbsoluteFill>
 
-      {/* Camera wrapper — establishing zoom */}
+      {/* Camera wrapper — slow push-in */}
       <AbsoluteFill style={{
-        transform: `scale(${cameraScale}) translateY(${cameraY}px)`,
-        transformOrigin: "50% 45%",
+        transform: `scale(${cameraScale})`,
+        transformOrigin: "50% 46%",
       }}>
 
         {/* ── Typography header ── */}
@@ -797,8 +819,8 @@ export const Scene2_IntroReveal: React.FC = () => {
             transform: `translateY(${interpolate(introP, [0, 1], [-20, 0])}px)`,
           }}>
             <span style={{
-              fontFamily: inter, fontSize: 13, fontWeight: 500,
-              color: "#6b7a99", letterSpacing: "0.32em", textTransform: "uppercase",
+              fontFamily: inter, fontSize: 13, fontWeight: 600,
+              color: "#bfdbfe", letterSpacing: "0.32em", textTransform: "uppercase",
               WebkitFontSmoothing: "antialiased",
               MozOsxFontSmoothing: "grayscale",
               textRendering: "optimizeLegibility",
@@ -814,8 +836,8 @@ export const Scene2_IntroReveal: React.FC = () => {
             transform: `translateY(${interpolate(titleP, [0, 1], [-30, 0])}px)`,
           }}>
             <span style={{
-              fontFamily: inter, fontSize: 68, fontWeight: 800,
-              color: "#0c1a3a", letterSpacing: "-0.03em", lineHeight: 1,
+              fontFamily: inter, fontSize: 90, fontWeight: 700,
+              color: "#ffffff", letterSpacing: "-0.025em", lineHeight: 1, textShadow: "0 4px 26px rgba(0,0,0,0.55)",
               WebkitFontSmoothing: "antialiased",
               MozOsxFontSmoothing: "grayscale",
               textRendering: "optimizeLegibility",
@@ -831,13 +853,13 @@ export const Scene2_IntroReveal: React.FC = () => {
             transform: `translateY(${interpolate(tagP, [0, 1], [-20, 0])}px)`,
           }}>
             <span style={{
-              fontFamily: inter, fontSize: 22, fontWeight: 400, color: "#4b5675",
+              fontFamily: inter, fontSize: 22, fontWeight: 400, color: "#e2e8f0",
               WebkitFontSmoothing: "antialiased",
               MozOsxFontSmoothing: "grayscale",
               textRendering: "optimizeLegibility",
             }}>
               Seamless Business Management,{" "}
-              <span style={{ color: BLUE, fontWeight: 600 }}>Simplified!</span>
+              <span style={{ color: "#ffffff", fontWeight: 700 }}>Simplified!</span>
             </span>
           </div>
         </div>
@@ -847,9 +869,16 @@ export const Scene2_IntroReveal: React.FC = () => {
           position: "absolute",
           top: 340, left: 0, right: 0,
           height: 720,
-          perspective: "950px",
+          perspective: "1000px",
           perspectiveOrigin: "50% 50%",
         }}>
+          {/* Lay-flat rise wrapper — rotateX(45→0) + scale(0.8→1) + slide up */}
+          <div style={{
+            position: "absolute", inset: 0,
+            transformStyle: "preserve-3d",
+            transform: `translateY(${riseY}px) scale(${riseScale}) rotateX(${riseRotX}deg)`,
+            transformOrigin: "50% 65%",
+          }}>
           {/* ── LAYER 1: Reflections Layer (zIndex: 1) ── */}
           <div style={{ position: "absolute", inset: 0, zIndex: 1, transformStyle: "preserve-3d" }}>
             {/* Left panel reflection */}
@@ -857,9 +886,9 @@ export const Scene2_IntroReveal: React.FC = () => {
               position: "absolute",
               left: 50, top: 18,
               width: 368, height: 530,
-              transform: "rotateY(28deg) translateZ(0px) scaleY(-1)",
+              transform: "rotateY(0deg) translateZ(0px) scaleY(-1)",
               transformOrigin: "center bottom",
-              opacity: easeOutCubic(prog(frame, 18, 38)) * 0.40,
+              opacity: easeOutCubic(prog(frame, 3, 15)) * 0.40,
               WebkitMaskImage: "linear-gradient(to top, rgba(0,0,0,0) 15%, rgba(0,0,0,0.9) 100%)",
               maskImage: "linear-gradient(to top, rgba(0,0,0,0) 15%, rgba(0,0,0,0.9) 100%)",
               filter: "blur(2px)",
@@ -878,7 +907,7 @@ export const Scene2_IntroReveal: React.FC = () => {
               width: 1020, height: 610,
               transform: "rotateY(0deg) translateZ(0px) scaleY(-1)",
               transformOrigin: "center bottom",
-              opacity: easeOutCubic(prog(frame, 14, 32)) * 0.40,
+              opacity: easeOutCubic(prog(frame, 1, 13)) * 0.40,
               WebkitMaskImage: "linear-gradient(to top, rgba(0,0,0,0) 15%, rgba(0,0,0,0.9) 100%)",
               maskImage: "linear-gradient(to top, rgba(0,0,0,0) 15%, rgba(0,0,0,0.9) 100%)",
               filter: "blur(2px)",
@@ -904,9 +933,9 @@ export const Scene2_IntroReveal: React.FC = () => {
               position: "absolute",
               right: 86, top: 22,
               width: 332, height: 510,
-              transform: "rotateY(-28deg) translateZ(0px) scaleY(-1)",
+              transform: "rotateY(0deg) translateZ(0px) scaleY(-1)",
               transformOrigin: "center bottom",
-              opacity: easeOutCubic(prog(frame, 20, 40)) * 0.40,
+              opacity: easeOutCubic(prog(frame, 5, 17)) * 0.40,
               WebkitMaskImage: "linear-gradient(to top, rgba(0,0,0,0) 15%, rgba(0,0,0,0.9) 100%)",
               maskImage: "linear-gradient(to top, rgba(0,0,0,0) 15%, rgba(0,0,0,0.9) 100%)",
               filter: "blur(2px)",
@@ -991,9 +1020,9 @@ export const Scene2_IntroReveal: React.FC = () => {
               left: 70, top: 542,
               width: 328, height: 12,
               background: "radial-gradient(ellipse at center, rgba(10,20,60,0.22) 0%, rgba(10,20,60,0) 80%)",
-              transform: "rotateY(28deg) translateZ(0px)",
+              transform: "rotateY(0deg) translateZ(0px)",
               transformOrigin: "center center",
-              opacity: easeOutCubic(prog(frame, 18, 38)),
+              opacity: easeOutCubic(prog(frame, 3, 15)),
               pointerEvents: "none",
             }}/>
 
@@ -1003,7 +1032,7 @@ export const Scene2_IntroReveal: React.FC = () => {
               width: 940, height: 16,
               background: "radial-gradient(ellipse at center, rgba(10,20,60,0.2) 0%, rgba(10,20,60,0) 80%)",
               transform: "translateZ(0px)",
-              opacity: easeOutCubic(prog(frame, 14, 32)),
+              opacity: easeOutCubic(prog(frame, 1, 13)),
               pointerEvents: "none",
             }}/>
 
@@ -1012,9 +1041,9 @@ export const Scene2_IntroReveal: React.FC = () => {
               right: 106, top: 526,
               width: 292, height: 12,
               background: "radial-gradient(ellipse at center, rgba(10,20,60,0.22) 0%, rgba(10,20,60,0) 80%)",
-              transform: "rotateY(-28deg) translateZ(0px)",
+              transform: "rotateY(0deg) translateZ(0px)",
               transformOrigin: "center center",
-              opacity: easeOutCubic(prog(frame, 20, 40)),
+              opacity: easeOutCubic(prog(frame, 5, 17)),
               pointerEvents: "none",
             }}/>
 
@@ -1023,10 +1052,10 @@ export const Scene2_IntroReveal: React.FC = () => {
               position: "absolute",
               left: 50, top: 18,
               width: 368, height: 530,
-              transform: "rotateY(28deg) translateZ(0px)",
+              transform: "rotateY(0deg) translateZ(0px)",
               transformOrigin: "center center",
               willChange: "transform",
-              opacity: easeOutCubic(prog(frame, 18, 38)),
+              opacity: easeOutCubic(prog(frame, 3, 15)),
               border: "1.5px solid rgba(255,255,255,0.7)",
               borderRadius: 16,
               boxShadow: [
@@ -1053,7 +1082,7 @@ export const Scene2_IntroReveal: React.FC = () => {
               width: 1020, height: 610,
               transform: "rotateY(0deg) translateZ(0px)",
               willChange: "transform",
-              opacity: easeOutCubic(prog(frame, 14, 32)),
+              opacity: easeOutCubic(prog(frame, 1, 13)),
               border: "1.5px solid rgba(255,255,255,0.7)",
               borderRadius: 16,
               boxShadow: [
@@ -1085,10 +1114,10 @@ export const Scene2_IntroReveal: React.FC = () => {
               position: "absolute",
               right: 86, top: 22,
               width: 332, height: 510,
-              transform: "rotateY(-28deg) translateZ(0px)",
+              transform: "rotateY(0deg) translateZ(0px)",
               transformOrigin: "center center",
               willChange: "transform",
-              opacity: easeOutCubic(prog(frame, 20, 40)),
+              opacity: easeOutCubic(prog(frame, 5, 17)),
               border: "1.5px solid rgba(255,255,255,0.7)",
               borderRadius: 16,
               boxShadow: [
@@ -1159,6 +1188,7 @@ export const Scene2_IntroReveal: React.FC = () => {
                 <path d="M 12.5 11.5 L 12.5 1.5 A 10 10 0 0 1 22.5 11.5 L 12.5 11.5" fill="#3b82f6" fillOpacity="0.7" style={{ transform: "translate(0.5px, -0.5px)" }}/>
               </svg>
             </FloatToken>
+          </div>
           </div>
         </div>
       </AbsoluteFill>

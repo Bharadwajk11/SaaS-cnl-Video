@@ -1,383 +1,459 @@
 import React from "react";
-import { AbsoluteFill, useCurrentFrame, interpolate } from "remotion";
+import { AbsoluteFill, useCurrentFrame, useVideoConfig, spring, interpolate } from "remotion";
 import { inter } from "../shared/fonts";
 
-// ═══════════════════════════════════════════════════════════════
-// EASING
-// ═══════════════════════════════════════════════════════════════
+// --- Colors ---
+const BRAND_BLUE = "#3b6eff";
+const BRAND_GREEN = "#25d366";
+const TEXT_DARK = "#0f172a";
+const TEXT_MUTED = "#64748b";
 const clamp = (t: number) => Math.max(0, Math.min(1, t));
-const easeOutExpo = (t: number): number => {
-  const c = clamp(t);
-  return c === 0 ? 0 : c === 1 ? 1 : 1 - Math.pow(2, -10 * c);
+
+const Icons = {
+  Wa: <svg viewBox="0 0 24 24" width="30" height="30" fill={BRAND_GREEN}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.487-1.761-1.663-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>,
+  WaWhite: <svg viewBox="0 0 24 24" width="26" height="26" fill="white"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.888-.788-1.487-1.761-1.663-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg>,
+  Doc: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>,
+  Bell: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>,
+  Check: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3"><polyline points="20 6 9 17 4 12"/></svg>,
+  Money: <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="12" y1="2" x2="12" y2="6"/></svg>,
+  Verified: <svg width="16" height="16" viewBox="0 0 24 24" fill={BRAND_GREEN} stroke="white" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M9 12l2 2 4-4"/></svg>,
+  Shield: <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></svg>,
+  Link: <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>,
+  Dots: <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="1"/><circle cx="12" cy="5" r="1"/><circle cx="12" cy="19" r="1"/></svg>,
+  Camera: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>,
+  Mic: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>,
+  Clip: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>,
+  Smile: <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
 };
-const easeOutCubic = (t: number): number => 1 - Math.pow(1 - clamp(t), 3);
-const easeOutBack = (t: number): number => {
-  const c = clamp(t);
-  const s = 1.70158 * 1.1;
-  return 1 + (s + 1) * Math.pow(c - 1, 3) + s * Math.pow(c - 1, 2);
-};
-const prog = (f: number, s: number, e: number): number => clamp((f - s) / (e - s));
 
-// ═══════════════════════════════════════════════════════════════
-// COLORS
-// ═══════════════════════════════════════════════════════════════
-const NAVY = "#0b1a38";
-const GR500 = "#6e7fa3";
-const WA_GREEN = "#25d366";
-const WA_HEADER = "#075e54";
-const WA_TEAL = "#128c7e";
-const USER_BUBBLE = "#dcf8c6";
-const CHAT_BG = "#e6ddd4";
-
-// ═══════════════════════════════════════════════════════════════
-// WHATSAPP LOGO
-// ═══════════════════════════════════════════════════════════════
-const WhatsAppLogo: React.FC<{ size?: number }> = ({ size = 28 }) => (
-  <svg width={size} height={size} viewBox="0 0 32 32" fill="none">
-    <path d="M16 3C9.4 3 4 8.4 4 15c0 2.1.6 4.1 1.6 5.9L4 29l8.3-1.6C14 28.4 15 28.6 16 28.6c6.6 0 12-5.4 12-12S22.6 3 16 3z" fill="#25d366" />
-    <path d="M21.6 18.3c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2s-.8 1-.9 1.2c-.2.2-.3.2-.6.1-1.8-.9-3-1.6-4.2-3.6-.3-.5.3-.5.9-1.6.1-.2 0-.4 0-.6s-.7-1.6-.9-2.2c-.2-.5-.5-.5-.7-.5h-.6c-.2 0-.5.1-.8.4-.3.3-1.1 1.1-1.1 2.7s1.2 3.1 1.3 3.3c.2.2 2.3 3.6 5.7 5 .8.3 1.4.5 1.9.7.8.2 1.5.2 2.1.1.6-.1 1.9-.8 2.2-1.5.3-.7.3-1.3.2-1.5-.1-.1-.3-.2-.6-.4z" fill="#fff" />
-  </svg>
-);
-
-// ═══════════════════════════════════════════════════════════════
-// FEATURE CHIP ICONS
-// ═══════════════════════════════════════════════════════════════
-const BellIcon: React.FC = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <path d="M18 8a6 6 0 00-12 0c0 7-3 9-3 9h18s-3-2-3-9" fill={WA_TEAL} />
-    <path d="M13.7 21a2 2 0 01-3.4 0" stroke={WA_TEAL} strokeWidth="2" strokeLinecap="round" />
-  </svg>
-);
-const ClockIcon: React.FC = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <circle cx="12" cy="12" r="9" fill={WA_TEAL} />
-    <path d="M12 7v5l3.5 2" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-  </svg>
-);
-const ChatIcon: React.FC = () => (
-  <svg width="26" height="26" viewBox="0 0 24 24" fill="none">
-    <path d="M21 11.5a8.38 8.38 0 01-9 8.4 9.5 9.5 0 01-4-1L3 20l1.1-4A8.38 8.38 0 0121 11.5z" fill={WA_TEAL} />
-    <circle cx="9" cy="12" r="1.2" fill="white" /><circle cx="13" cy="12" r="1.2" fill="white" /><circle cx="17" cy="12" r="1.2" fill="white" />
-  </svg>
-);
-
-const CHIPS = [
-  { icon: <BellIcon />, title: "Instant Alerts", desc: ["Real-time updates", "on WhatsApp"], delay: 34 },
-  { icon: <ClockIcon />, title: "Auto Reminders", desc: ["Never miss a", "due date"], delay: 41 },
-  { icon: <ChatIcon />, title: "24/7 Support", desc: ["Always available", "for customers"], delay: 48 },
-];
-
-// ═══════════════════════════════════════════════════════════════
-// FLOATING GLASS TILE
-// ═══════════════════════════════════════════════════════════════
-const FloatTile: React.FC<{
-  x: number; y: number; size: number; delay: number; frame: number; phase: number; children: React.ReactNode;
-}> = ({ x, y, size, delay, frame, phase, children }) => {
-  const p = easeOutBack(prog(frame, delay, delay + 26));
-  const fy = Math.sin((frame + phase) / 24) * 7;
+// ── ABSTRACT LIGHT GLASS SPHERES ──
+const GlassSphere = ({ size, left, top, delay, color1, color2, blur }: any) => {
+  const frame = useCurrentFrame();
+  const floatY = Math.sin((frame + delay) / 50) * 40;
   return (
     <div style={{
-      position: "absolute", left: x, top: y, width: size, height: size, borderRadius: size * 0.26,
-      background: "linear-gradient(150deg, rgba(255,255,255,0.7) 0%, rgba(224,245,235,0.5) 100%)",
-      backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)",
-      border: "1px solid rgba(255,255,255,0.8)",
-      boxShadow: "0 16px 40px rgba(40,180,120,0.16), inset 0 1.5px 0 rgba(255,255,255,0.9)",
-      display: "flex", alignItems: "center", justifyContent: "center",
-      opacity: clamp(p), transform: `translateY(${fy}px) scale(${clamp(p)})`, zIndex: 8,
-    }}>
-      {children}
-    </div>
+      position: "absolute", left, top: top + floatY,
+      width: size, height: size, borderRadius: "50%",
+      background: `linear-gradient(135deg, ${color1}, ${color2})`,
+      filter: `blur(${blur}px)`,
+      opacity: 0.8,
+      zIndex: 0
+    }} />
   );
 };
 
-// ═══════════════════════════════════════════════════════════════
-// CHAT BUBBLE
-// ═══════════════════════════════════════════════════════════════
-const Bubble: React.FC<{
-  text: string; time: string; isUser: boolean; delay: number; frame: number;
-}> = ({ text, time, isUser, delay, frame }) => {
-  const p = easeOutBack(prog(frame, delay, delay + 22));
-  const ty = interpolate(clamp(p), [0, 1], [16, 0]);
+// ── HIGH-END LIGHT BACKGROUND WITH GRITTY TEXTURE ──
+const ThemedBackground = () => {
+  const frame = useCurrentFrame();
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#fafafa", overflow: "hidden" }}>
+      {/* Subtle light glowing orbs */}
+      <div style={{ position: "absolute", top: -300, left: -200, width: 1400, height: 1400, background: "radial-gradient(circle, rgba(59,110,255,0.06) 0%, transparent 60%)", zIndex: 0 }} />
+      <div style={{ position: "absolute", bottom: -400, right: -400, width: 1600, height: 1600, background: "radial-gradient(circle, rgba(37,211,102,0.06) 0%, transparent 60%)", zIndex: 0 }} />
+      
+      {/* Soft glass spheres to fill space cleanly */}
+      <GlassSphere size={500} left={100} top={200} delay={0} color1="rgba(37,211,102,0.15)" color2="rgba(255,255,255,0)" blur={60} />
+      <GlassSphere size={600} left={1000} top={-100} delay={100} color1="rgba(59,110,255,0.15)" color2="rgba(255,255,255,0)" blur={80} />
+      <GlassSphere size={500} left={1400} top={700} delay={50} color1="rgba(37,211,102,0.15)" color2="transparent" blur={60} />
+      <GlassSphere size={400} left={200} top={800} delay={150} color1="rgba(59,110,255,0.1)" color2="transparent" blur={50} />
+
+      {/* Very faint clean grid */}
+      <svg width="1920" height="1080" style={{ position: "absolute", top: 0, left: 0, opacity: 0.4, zIndex: 0 }}>
+        <defs>
+          <pattern id="grid" width="60" height="60" patternUnits="userSpaceOnUse">
+            <path d="M 60 0 L 0 0 0 60" fill="none" stroke="rgba(0,0,0,0.03)" strokeWidth="1" />
+          </pattern>
+        </defs>
+        <rect width="100%" height="100%" fill="url(#grid)" />
+      </svg>
+
+      {/* Gritty Texture Overlay (SVG noise) for a premium matte feel */}
+      <div style={{ 
+        position: "absolute", top: 0, left: 0, right: 0, bottom: 0, 
+        backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")`,
+        opacity: 0.04,
+        pointerEvents: "none", zIndex: 1
+      }} />
+    </AbsoluteFill>
+  );
+};
+
+// ── FLOATING LIGHT CARD (Clean White) ──
+const LightCard = ({ iconBg, icon, title, subtitle, left, top, delay, phase }: any) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const p = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 15, mass: 1, stiffness: 100 } });
+  
+  const floatY = Math.sin((frame + phase * 30) / 48) * 12;
+  const settled = clamp((frame - delay - 34) / 20);
+  const currentScale = interpolate(p, [0, 1], [0.8, 1]);
+  const currentY = interpolate(p, [0, 1], [30, 0]);
+
   return (
     <div style={{
-      display: "flex", justifyContent: isUser ? "flex-end" : "flex-start",
-      opacity: clamp(p), transform: `translateY(${ty}px)`, marginBottom: 10,
+      position: "absolute", left, top,
+      background: "rgba(255,255,255,0.9)", backdropFilter: "blur(20px)",
+      borderRadius: 20, padding: "18px 24px",
+      display: "flex", alignItems: "center", gap: 16,
+      boxShadow: "0 20px 40px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,1)",
+      border: "1px solid rgba(255,255,255,0.8)",
+      transform: `translateY(${currentY + (floatY * settled)}px) scale(${currentScale})`,
+      opacity: p, zIndex: 10, width: "max-content",
     }}>
-      <div style={{
-        maxWidth: "78%",
-        background: isUser ? USER_BUBBLE : "#ffffff",
-        borderRadius: isUser ? "12px 12px 3px 12px" : "12px 12px 12px 3px",
-        padding: "8px 11px 6px",
-        boxShadow: "0 1px 2px rgba(0,0,0,0.12)",
-        position: "relative",
-      }}>
-        <div style={{ fontFamily: inter, fontSize: 13.5, color: "#0b1a1a", lineHeight: 1.4 }}>{text}</div>
-        <div style={{ display: "flex", alignItems: "center", justifyContent: "flex-end", gap: 3, marginTop: 2 }}>
-          <span style={{ fontFamily: inter, fontSize: 9.5, color: "#8a9a93" }}>{time}</span>
-          {isUser && (
-            <svg width="14" height="10" viewBox="0 0 16 11" fill="none">
-              <path d="M1 6l3 3 6-7M6 9l6-7" stroke="#34b7f1" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-            </svg>
-          )}
-        </div>
+      <div style={{ width: 48, height: 48, borderRadius: 14, background: iconBg, display: "flex", alignItems: "center", justifyContent: "center", color: "white", boxShadow: "0 4px 12px rgba(0,0,0,0.1)" }}>
+        {icon}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column", maxWidth: 220 }}>
+        <span style={{ fontSize: 16, fontWeight: 800, color: TEXT_DARK, fontFamily: inter, letterSpacing: "-0.01em" }}>{title}</span>
+        <span style={{ fontSize: 13, color: TEXT_MUTED, marginTop: 4, lineHeight: 1.3, fontFamily: inter, fontWeight: 500 }}>{subtitle}</span>
       </div>
     </div>
   );
 };
 
-// ═══════════════════════════════════════════════════════════════
-// PODIUM TIER
-// ═══════════════════════════════════════════════════════════════
-const PodiumTier: React.FC<{
-  cx: number; topY: number; rx: number; thickness: number; topColor: string; sideColor: string; ringColor?: string;
-}> = ({ cx, topY, rx, thickness, topColor, sideColor, ringColor }) => {
-  const ry = rx * 0.22;
+// ── BADGE WIDGET (Clean White) ──
+const ShieldBadge = ({ delay }: { delay: number }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 15, mass: 1, stiffness: 100 } });
+
   return (
-    <>
-      <div style={{ position: "absolute", left: cx - rx, top: topY, width: rx * 2, height: thickness, background: sideColor, borderRadius: `0 0 ${rx}px ${rx}px / 0 0 ${ry}px ${ry}px` }} />
-      <div style={{ position: "absolute", left: cx - rx, top: topY - ry, width: rx * 2, height: ry * 2, borderRadius: "50%", background: topColor, boxShadow: "inset 0 2px 8px rgba(255,255,255,0.9), 0 2px 6px rgba(40,160,110,0.12)" }} />
-      {ringColor && <div style={{ position: "absolute", left: cx - rx * 0.66, top: topY - ry * 0.66, width: rx * 1.32, height: ry * 1.32, borderRadius: "50%", border: `2px solid ${ringColor}`, opacity: 0.5 }} />}
-    </>
+    <div style={{
+      background: "rgba(255,255,255,0.9)", backdropFilter: "blur(20px)", borderRadius: 20, padding: "18px 26px",
+      display: "flex", alignItems: "center", gap: 16,
+      boxShadow: "0 15px 30px rgba(59,110,255,0.08), inset 0 1px 0 rgba(255,255,255,1)",
+      border: "1px solid rgba(255,255,255,0.8)",
+      opacity: pop,
+      transform: `translateY(${interpolate(pop, [0,1], [15,0])}px) scale(${interpolate(pop, [0,1], [0.95,1])})`,
+      width: "max-content"
+    }}>
+      <div style={{ width: 44, height: 44, borderRadius: 22, background: "#eff6ff", display: "flex", alignItems: "center", justifyContent: "center", color: BRAND_BLUE }}>
+        {Icons.Shield}
+      </div>
+      <div style={{ display: "flex", flexDirection: "column" }}>
+        <span style={{ fontSize: 16, fontWeight: 800, color: TEXT_DARK, fontFamily: inter }}>Secure. Reliable. Automated.</span>
+        <span style={{ fontSize: 14, color: TEXT_MUTED, marginTop: 4, fontFamily: inter, fontWeight: 500 }}>Built for growing businesses.</span>
+      </div>
+    </div>
+  );
+}
+
+// ── SYNCHRONIZED PARALLEL FLOWCHART WIDGET (Clean White) ──
+const FlowChartWidget = ({ delay }: { delay: number }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  
+  const s1 = spring({ frame: Math.max(0, frame - (delay + 10)), fps, config: { damping: 15 } });
+  const s2 = spring({ frame: Math.max(0, frame - (delay + 25)), fps, config: { damping: 15 } });
+  const s3 = spring({ frame: Math.max(0, frame - (delay + 45)), fps, config: { damping: 15 } });
+  const s4 = spring({ frame: Math.max(0, frame - (delay + 65)), fps, config: { damping: 15 } });
+
+  const steps = [
+    { label: "Invoice\nGenerated", icon: Icons.Doc, bg: "#22c55e", color: "white", pop: s1 },
+    { label: "Sent on\nWhatsApp", icon: Icons.WaWhite, bg: "#25d366", color: "white", pop: s2 },
+    { label: "Client\nNotified", icon: Icons.Bell, bg: "#ffffff", color: BRAND_GREEN, border: true, pop: s3 },
+    { label: "Payment\nReceived", icon: Icons.Check, bg: "#22c55e", color: "white", pop: s4 },
+  ];
+
+  return (
+    <div style={{
+      background: "rgba(255,255,255,0.9)", backdropFilter: "blur(20px)", borderRadius: 50, padding: "20px 36px",
+      display: "flex", alignItems: "center", gap: 24,
+      boxShadow: "0 20px 40px rgba(0,0,0,0.06), inset 0 1px 0 rgba(255,255,255,1)",
+      border: "1px solid rgba(255,255,255,0.8)",
+      width: "max-content"
+    }}>
+      {steps.map((step, i) => (
+        <React.Fragment key={i}>
+          <div style={{ 
+            display: "flex", alignItems: "center", gap: 16,
+            opacity: step.pop, 
+            transform: `translateY(${interpolate(step.pop, [0,1], [20,0])}px) scale(${interpolate(step.pop, [0,1], [0.8,1])})`
+          }}>
+            <div style={{
+              width: 56, height: 56, borderRadius: 28, background: step.bg,
+              display: "flex", alignItems: "center", justifyContent: "center",
+              color: step.color, boxShadow: step.border ? "0 4px 12px rgba(0,0,0,0.08)" : "0 8px 16px rgba(34,197,94,0.3)"
+            }}>
+              {step.icon}
+            </div>
+            <div style={{ color: TEXT_DARK, fontSize: 15, fontFamily: inter, lineHeight: 1.3, fontWeight: 800, whiteSpace: "pre-line" }}>
+              {step.label}
+            </div>
+          </div>
+          {i < steps.length - 1 && (
+            <div style={{ 
+                color: "#cbd5e1", fontSize: 24, letterSpacing: -2, fontWeight: 700, display: "flex", alignItems: "center",
+                opacity: steps[i+1].pop
+            }}>
+                ----&gt;
+            </div>
+          )}
+        </React.Fragment>
+      ))}
+    </div>
   );
 };
 
-// ═══════════════════════════════════════════════════════════════
-// MAIN  (150 frames @ 30fps)
-// ═══════════════════════════════════════════════════════════════
-export const Scene3b_WhatsAppBot: React.FC = () => {
+// ── 3D CHAT BUBBLES ──
+const ChatBubbleBot = ({ children, delay }: any) => {
   const frame = useCurrentFrame();
-
-  const cam = interpolate(easeOutCubic(prog(frame, 0, 60)), [0, 1], [1.04, 1.0]);
-
-  // left typography
-  const badgeP = easeOutExpo(prog(frame, 4, 24));
-  const t1 = easeOutExpo(prog(frame, 8, 40));
-  const t2 = easeOutExpo(prog(frame, 13, 45));
-  const underP = easeOutCubic(prog(frame, 30, 52));
-  const subP = easeOutExpo(prog(frame, 18, 48));
-
-  // arch + podium
-  const archP = easeOutCubic(prog(frame, 0, 36));
-  const podP = easeOutBack(prog(frame, 12, 44));
-  const podLin = easeOutCubic(prog(frame, 12, 38));
-
-  // phone
-  const phoneP = easeOutCubic(prog(frame, 20, 56));
-  const phoneRise = interpolate(phoneP, [0, 1], [110, 0]);
-  const phoneOp = interpolate(phoneP, [0, 0.3, 1], [0, 0.5, 1]);
-  const phoneFloat = phoneP * Math.sin(frame / 32) * 6;
-
-  const streakP = easeOutCubic(prog(frame, 40, 78));
-  const PCX = 1250; // podium / phone center x
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 14 } });
+  
+  const yOffset = interpolate(pop, [0, 1], [30, 0]);
+  const rotX = interpolate(pop, [0, 1], [-30, 0]);
+  const zOffset = interpolate(pop, [0, 1], [-50, 0]);
 
   return (
-    <AbsoluteFill style={{ overflow: "hidden", fontFamily: inter, transform: `scale(${cam})`, transformOrigin: "50% 52%" }}>
-      {/* BACKGROUND */}
-      <AbsoluteFill style={{ background: "linear-gradient(150deg, #eef6f2 0%, #e7f1ee 44%, #f4faf7 100%)" }}>
-        <div style={{ position: "absolute", inset: 0, backgroundImage: "radial-gradient(circle, #b3d8c8 1.1px, transparent 1.1px)", backgroundSize: "32px 32px", opacity: 0.2 }} />
-        <div style={{ position: "absolute", left: "42%", top: "20%", width: 900, height: 760, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(255,255,255,0.75) 0%, transparent 64%)", filter: "blur(40px)" }} />
-      </AbsoluteFill>
-
-      {/* ARCH RING */}
+    <div style={{
+      display: "flex", justifyContent: "flex-start", gap: 10,
+      opacity: pop, 
+      transform: `perspective(600px) translateY(${yOffset}px) translateZ(${zOffset}px) rotateX(${rotX}deg)`,
+      transformOrigin: "bottom left",
+      marginBottom: 10, position: "relative"
+    }}>
+      <div style={{ width: 28, height: 28, borderRadius: 14, background: BRAND_BLUE, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 9, fontWeight: 800, flexShrink: 0, marginTop: 4, boxShadow: "0 4px 10px rgba(59,110,255,0.4)" }}>
+        C&L
+      </div>
       <div style={{
-        position: "absolute", right: 250, top: -360, width: 940, height: 940, borderRadius: "50%",
-        border: "78px solid rgba(255,255,255,0.55)",
-        boxShadow: "0 50px 130px rgba(80,180,140,0.18), inset 0 6px 26px rgba(255,255,255,0.85), inset 0 -10px 40px rgba(180,235,210,0.3)",
-        opacity: archP * 0.92, transform: `rotate(${frame * 0.08}deg)`, pointerEvents: "none",
-      }} />
+        background: "#ffffff", 
+        borderRadius: 14, borderTopLeftRadius: 4,
+        padding: "10px 14px",
+        color: "#111", fontFamily: inter,
+        maxWidth: "85%",
+        boxShadow: "0 6px 16px rgba(0,0,0,0.08), inset 0 1px 0 rgba(255,255,255,1)",
+        border: "1px solid rgba(0,0,0,0.03)"
+      }}>
+        {children}
+      </div>
+    </div>
+  );
+};
 
-      {/* particles */}
-      {[
-        { x: 900, y: 430, s: 6, sp: 26, ph: 0 }, { x: 1520, y: 380, s: 5, sp: 32, ph: 10 },
-        { x: 1450, y: 720, s: 7, sp: 22, ph: 20 }, { x: 820, y: 700, s: 5, sp: 28, ph: 30 },
-        { x: 1640, y: 540, s: 6, sp: 24, ph: 40 }, { x: 1080, y: 360, s: 4, sp: 30, ph: 50 },
-      ].map((p, i) => (
-        <div key={i} style={{
-          position: "absolute",
-          left: p.x + Math.sin((frame + p.ph * 18) / p.sp) * 12,
-          top: p.y + Math.cos((frame + p.ph * 18) / (p.sp * 1.2)) * 10,
-          width: p.s, height: p.s, borderRadius: "50%",
-          background: "rgba(60,200,140,0.5)", boxShadow: "0 0 10px rgba(60,200,140,0.6)",
-          opacity: interpolate(easeOutCubic(prog(frame, 30, 60)), [0, 1], [0, 0.7]),
-        }} />
-      ))}
+const ChatBubbleUser = ({ children, delay }: any) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const pop = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 14 } });
+  
+  const yOffset = interpolate(pop, [0, 1], [30, 0]);
+  const rotX = interpolate(pop, [0, 1], [-30, 0]);
+  const zOffset = interpolate(pop, [0, 1], [-50, 0]);
 
-      {/* LEFT TYPOGRAPHY */}
-      <div style={{ position: "absolute", left: 120, top: 0, height: "100%", display: "flex", flexDirection: "column", justifyContent: "center", paddingBottom: 30 }}>
-        {/* MODULE 02 pill */}
-        <div style={{
-          display: "inline-flex", alignItems: "center", gap: 11,
-          background: "rgba(255,255,255,0.6)", backdropFilter: "blur(10px)",
-          border: "1px solid rgba(37,211,102,0.28)", borderRadius: 11,
-          padding: "8px 18px 8px 8px", width: "fit-content", marginBottom: 26,
-          opacity: badgeP, transform: `translateY(${(1 - badgeP) * -18}px)`,
-          boxShadow: "0 6px 18px rgba(40,180,120,0.1)",
-        }}>
-          <div style={{ width: 30, height: 30, borderRadius: 8, background: "#fff", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0, boxShadow: "0 2px 6px rgba(40,180,120,0.2)" }}>
-            <WhatsAppLogo size={20} />
+  return (
+    <div style={{
+      display: "flex", justifyContent: "flex-end", gap: 10,
+      opacity: pop, 
+      transform: `perspective(600px) translateY(${yOffset}px) translateZ(${zOffset}px) rotateX(${rotX}deg)`,
+      transformOrigin: "bottom right",
+      marginBottom: 10, position: "relative"
+    }}>
+      <div style={{
+        background: "#dcf8c6", 
+        borderRadius: 14, borderTopRightRadius: 4,
+        padding: "10px 14px",
+        color: "#111", fontFamily: inter,
+        maxWidth: "85%",
+        boxShadow: "0 6px 16px rgba(37,211,102,0.15), inset 0 1px 0 rgba(255,255,255,0.6)",
+        border: "1px solid rgba(37,211,102,0.1)"
+      }}>
+        {children}
+      </div>
+    </div>
+  );
+};
+
+const WaInvoiceCard = ({ delay }: { delay: number }) => (
+  <ChatBubbleBot delay={delay}>
+    <div style={{ display: "flex", alignItems: "center", gap: 10, borderBottom: "1px solid #f1f5f9", paddingBottom: 8, marginBottom: 8 }}>
+      <div style={{ width: 32, height: 32, borderRadius: 8, background: "#ecfdf5", display: "flex", alignItems: "center", justifyContent: "center", color: BRAND_GREEN }}>
+        {Icons.Doc}
+      </div>
+      <div style={{ fontSize: 13, fontWeight: 800, color: TEXT_DARK }}>Invoice INV-10045</div>
+    </div>
+    <div style={{ marginBottom: 10 }}>
+      <div style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 600 }}>Amount</div>
+      <div style={{ fontSize: 18, fontWeight: 900, color: TEXT_DARK }}>₹ 45,230.00</div>
+    </div>
+    <div style={{ marginBottom: 12 }}>
+      <div style={{ fontSize: 11, color: TEXT_MUTED, fontWeight: 600 }}>Due Date</div>
+      <div style={{ fontSize: 13, fontWeight: 800, color: TEXT_DARK }}>25 May 2024</div>
+    </div>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", color: BRAND_GREEN, borderTop: "1px solid #f1f5f9", paddingTop: 8 }}>
+      <span style={{ fontSize: 12, fontWeight: 700 }}>View invoice</span>
+      {Icons.Link}
+    </div>
+    <div style={{ fontSize: 10, color: "#9ca3af", textAlign: "right", marginTop: 4, fontWeight: 600 }}>10:30 AM</div>
+  </ChatBubbleBot>
+);
+
+// ── TILTED SMARTPHONE ──
+const TiltedPhone = ({ delay }: { delay: number }) => {
+  const frame = useCurrentFrame();
+  const { fps } = useVideoConfig();
+  const intro = spring({ frame: Math.max(0, frame - delay), fps, config: { damping: 15, mass: 1.1, stiffness: 100 } });
+  
+  const scale = interpolate(intro, [0, 1], [0.7, 1]);
+  const y = interpolate(intro, [0, 1], [150, 0]);
+
+  const floatY = Math.sin((frame + 60) / 50) * 10;
+  const floatRot = Math.sin(frame / 60) * 1.5;
+
+  const msg1Delay = delay + 10; 
+  const msg2Delay = delay + 25; 
+  const msg3Delay = delay + 45; 
+  const msg4Delay = delay + 65; 
+
+  const scrollOffset = 0; 
+
+  return (
+    <div style={{
+      width: 440, height: 860,
+      background: "#0a0a0a",
+      borderRadius: 60, padding: 16,
+      border: "4px solid #27272a",
+      boxShadow: "60px 80px 100px rgba(0,0,0,0.25), inset 0 0 0 2px #18181b", 
+      transform: `perspective(1800px) translateY(${y + floatY}px) rotateY(-16deg) rotateX(2deg) rotateZ(${3 + floatRot}deg) scale(${scale})`,
+      opacity: intro,
+      display: "flex", flexDirection: "column", position: "relative", zIndex: 20
+    }}>
+      <div style={{ position: "absolute", top: 0, left: 0, right: 0, height: "100%", borderRadius: 60, background: "linear-gradient(135deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0) 30%)", pointerEvents: "none", zIndex: 50 }} />
+      <div style={{ position: "absolute", top: 28, left: "50%", transform: "translateX(-50%)", width: 120, height: 34, background: "black", borderRadius: 18, zIndex: 30 }} />
+      
+      <div style={{ flex: 1, background: "#ffffff", borderRadius: 44, overflow: "hidden", display: "flex", flexDirection: "column", position: "relative" }}>
+        
+        {/* Header */}
+        <div style={{ background: "rgba(255,255,255,0.95)", backdropFilter: "blur(10px)", paddingTop: 64, paddingBottom: 16, paddingLeft: 18, paddingRight: 18, display: "flex", alignItems: "center", gap: 14, zIndex: 20, boxShadow: "0 2px 10px rgba(0,0,0,0.05)" }}>
+          <span style={{ color: TEXT_DARK, fontSize: 20 }}>&lt;</span>
+          <div style={{ width: 44, height: 44, borderRadius: 22, background: BRAND_BLUE, display: "flex", alignItems: "center", justifyContent: "center", color: "white", fontSize: 13, fontWeight: 900 }}>
+            C&L
           </div>
-          <span style={{ fontFamily: inter, fontSize: 14, fontWeight: 800, color: WA_TEAL, letterSpacing: "0.12em" }}>MODULE 02</span>
-        </div>
-
-        {/* WhatsApp (green gradient) */}
-        <div style={{ overflow: "hidden", lineHeight: 0.98 }}>
-          <div style={{ transform: `translateY(${(1 - t1) * 110}%)` }}>
-            <span style={{
-              display: "block", fontFamily: inter, fontSize: 100, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1.0,
-              background: "linear-gradient(100deg, #25d366 0%, #128c7e 100%)",
-              WebkitBackgroundClip: "text", backgroundClip: "text", WebkitTextFillColor: "transparent",
-            }}>WhatsApp</span>
+          <div style={{ flex: 1 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+              <span style={{ color: TEXT_DARK, fontSize: 18, fontWeight: 800, fontFamily: inter }}>C&L ERP Bot</span>
+              {Icons.Verified}
+            </div>
+            <div style={{ color: TEXT_MUTED, fontSize: 13, fontFamily: inter, marginTop: 2, fontWeight: 600 }}>Business Account</div>
           </div>
-        </div>
-        {/* Bot (navy) */}
-        <div style={{ overflow: "hidden", lineHeight: 0.98, marginTop: 2 }}>
-          <div style={{ transform: `translateY(${(1 - t2) * 110}%)` }}>
-            <span style={{ display: "block", fontFamily: inter, fontSize: 104, fontWeight: 800, color: NAVY, letterSpacing: "-0.04em", lineHeight: 1.0 }}>Bot</span>
+          <div style={{ color: TEXT_DARK, display: "flex", gap: 16 }}>
+            {Icons.Dots}
           </div>
         </div>
 
-        {/* underline */}
-        <div style={{ marginTop: 22, height: 6, width: 116 }}>
-          <div style={{ height: "100%", width: "100%", background: WA_GREEN, borderRadius: 3, transform: `scaleX(${underP})`, transformOrigin: "left center" }} />
+        {/* Chat Area */}
+        <div style={{ flex: 1, backgroundColor: "#efeae2", backgroundImage: "url('https://user-images.githubusercontent.com/15075759/28719144-86dc0f70-73b1-11e7-911d-60d70fcded21.png')", backgroundSize: "cover", overflow: "hidden", zIndex: 10, position: "relative" }}>
+          <div style={{ padding: "16px 14px", display: "flex", flexDirection: "column", transform: `translateY(${scrollOffset}px)` }}>
+            <ChatBubbleBot delay={msg1Delay}>
+              <div style={{ fontSize: 14, lineHeight: 1.4, color: TEXT_DARK }}>
+                <b>Hi Rahul</b> 👋<br/>
+                Your Invoice <b>INV-10045</b><br/>
+                has been generated<br/>
+                successfully.
+              </div>
+              <div style={{ fontSize: 9, color: TEXT_MUTED, textAlign: "right", marginTop: 4 }}>10:30 AM</div>
+            </ChatBubbleBot>
+            <WaInvoiceCard delay={msg2Delay} />
+            <ChatBubbleUser delay={msg3Delay}>
+              <div style={{ fontSize: 14, lineHeight: 1.4, color: TEXT_DARK }}>
+                Thanks! 🙏<br/>
+                I just made the payment.
+              </div>
+              <div style={{ fontSize: 9, color: TEXT_MUTED, textAlign: "right", marginTop: 4 }}>11:42 AM</div>
+            </ChatBubbleUser>
+            <ChatBubbleBot delay={msg4Delay}>
+              <div style={{ fontSize: 14, lineHeight: 1.4, color: TEXT_DARK }}>
+                Payment of ₹ 45,230.00 received<br/>
+                for Invoice <b>INV-10045</b>.<br/>
+                Thanks for your business!
+              </div>
+              <div style={{ fontSize: 9, color: TEXT_MUTED, textAlign: "right", marginTop: 4 }}>11:45 AM</div>
+            </ChatBubbleBot>
+          </div>
         </div>
 
-        {/* subheadline */}
-        <div style={{ overflow: "hidden", marginTop: 26 }}>
-          <div style={{ transform: `translateY(${(1 - subP) * 100}%)` }}>
-            <span style={{ display: "block", fontFamily: inter, fontSize: 23, fontWeight: 400, color: GR500, lineHeight: 1.5, maxWidth: 450 }}>
-              Invoices, payment reminders, and order<br />updates — sent automatically, 24/7.
+        {/* Input Bar */}
+        <div style={{ padding: "14px 18px 24px", background: "#f8f9fa", display: "flex", alignItems: "center", gap: 14, zIndex: 20 }}>
+          <div style={{ flex: 1, background: "#ffffff", borderRadius: 24, padding: "12px 16px", display: "flex", alignItems: "center", gap: 12, border: "1px solid #e5e7eb", boxShadow: "inset 0 2px 4px rgba(0,0,0,0.02)" }}>
+            <span style={{ color: TEXT_MUTED }}>{Icons.Smile}</span>
+            <span style={{ flex: 1, color: "#9ca3af", fontSize: 16, fontFamily: inter }}>Message</span>
+            <span style={{ color: TEXT_MUTED }}>{Icons.Clip}</span>
+            <span style={{ color: TEXT_MUTED }}>{Icons.Camera}</span>
+          </div>
+          <div style={{ width: 48, height: 48, borderRadius: 24, background: BRAND_GREEN, display: "flex", alignItems: "center", justifyContent: "center", color: "white", boxShadow: "0 6px 16px rgba(37,211,102,0.4)", flexShrink: 0 }}>
+            {Icons.Mic}
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  );
+};
+
+export const Scene3b_WhatsAppBot: React.FC = () => {
+  const frame = useCurrentFrame();
+  const textP = interpolate(frame, [0, 15], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+
+  return (
+    <AbsoluteFill style={{ overflow: "hidden", fontFamily: inter }}>
+      
+      <ThemedBackground />
+
+      <div style={{ position: "absolute", left: 80, top: 120, width: 850, zIndex: 10 }}>
+        
+        {/* Top Badge */}
+        <div style={{ display: "flex", gap: 10, alignItems: "center", marginBottom: 28, opacity: textP, transform: `translateY(${(1 - textP) * 16}px)` }}>
+          <div style={{ background: BRAND_BLUE, borderRadius: 12, padding: "10px 16px", color: "white", fontSize: 24, fontWeight: 900, lineHeight: 1.1, boxShadow: "0 8px 16px rgba(59,110,255,0.3), inset 0 1px 0 rgba(255,255,255,0.4)" }}>
+            C&L<br/><span style={{ fontSize: 12, fontWeight: 800, letterSpacing: 2 }}>ERP</span>
+          </div>
+        </div>
+
+        {/* WhatsApp Bot Label */}
+        <div style={{ color: BRAND_GREEN, fontSize: 18, fontWeight: 900, letterSpacing: "0.15em", marginBottom: 16, opacity: textP }}>
+          WHATSAPP BOT
+        </div>
+
+        {/* High-End Clean Light Typography */}
+        <div style={{ opacity: textP, transform: `translateY(${(1 - textP) * 16}px)` }}>
+          <div style={{ 
+            fontSize: 82, fontWeight: 900, color: TEXT_DARK, lineHeight: 1.12, letterSpacing: "-0.03em" 
+          }}>
+            <span style={{ color: BRAND_GREEN }}>
+              Instant Alerts
+            </span><br/>
+            & Reminders<br/>
+            on WhatsApp <span style={{ display: "inline-block", transform: "translateY(10px)", filter: "drop-shadow(0 10px 15px rgba(37,211,102,0.3))" }}>
+              {Icons.Wa}
             </span>
           </div>
         </div>
+        
+        {/* Paragraph */}
+        <p style={{ fontSize: 24, color: TEXT_MUTED, marginTop: 28, lineHeight: 1.5, opacity: interpolate(frame, [15,25], [0,1]), maxWidth: 660, fontWeight: 500 }}>
+          Automate your invoices and close payments faster.
+        </p>
 
-        {/* feature chips */}
-        <div style={{ display: "flex", gap: 26, marginTop: 40 }}>
-          {CHIPS.map((chip, i) => {
-            const cp = easeOutBack(prog(frame, chip.delay, chip.delay + 26));
-            return (
-              <div key={i} style={{ width: 150, opacity: clamp(cp), transform: `translateY(${(1 - clamp(cp)) * 20}px)` }}>
-                <div style={{
-                  width: 58, height: 58, borderRadius: 15,
-                  background: "linear-gradient(150deg, rgba(255,255,255,0.85) 0%, rgba(224,245,235,0.7) 100%)",
-                  border: "1px solid rgba(255,255,255,0.9)",
-                  boxShadow: "0 10px 24px rgba(40,180,120,0.16), inset 0 1.5px 0 rgba(255,255,255,1)",
-                  display: "flex", alignItems: "center", justifyContent: "center", marginBottom: 14,
-                }}>
-                  {chip.icon}
-                </div>
-                <div style={{ fontFamily: inter, fontSize: 17, fontWeight: 700, color: NAVY, marginBottom: 5 }}>{chip.title}</div>
-                <div style={{ fontFamily: inter, fontSize: 13, fontWeight: 400, color: GR500, lineHeight: 1.5 }}>
-                  {chip.desc.map((l, j) => <div key={j}>{l}</div>)}
-                </div>
-              </div>
-            );
-          })}
+        {/* Shield Badge */}
+        <div style={{ marginTop: 50 }}>
+          <ShieldBadge delay={20} />
+        </div>
+
+        {/* Parallel Animated Flowchart Widget */}
+        <div style={{ marginTop: 70 }}>
+          <FlowChartWidget delay={15} />
         </div>
       </div>
 
-      {/* LIGHT STREAKS */}
-      <svg width="1920" height="1080" viewBox="0 0 1920 1080" style={{ position: "absolute", inset: 0, pointerEvents: "none", zIndex: 3 }}>
-        <defs>
-          <linearGradient id="wstreak" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="rgba(80,210,150,0)" />
-            <stop offset="60%" stopColor="rgba(80,210,150,0.5)" />
-            <stop offset="100%" stopColor="rgba(80,210,150,0)" />
-          </linearGradient>
-        </defs>
-        <g opacity={streakP} filter="blur(0.4px)">
-          <path d="M560 690 C 730 660, 880 700, 1030 660" stroke="url(#wstreak)" strokeWidth="2.5" fill="none" strokeLinecap="round" />
-          <path d="M560 720 C 750 720, 920 740, 1060 712" stroke="url(#wstreak)" strokeWidth="1.8" fill="none" strokeLinecap="round" opacity="0.7" />
-        </g>
-      </svg>
-
-      {/* PODIUM */}
-      <div style={{
-        position: "absolute", inset: 0, zIndex: 4, opacity: podLin,
-        transform: `translateY(${(1 - podLin) * 40}px) scale(${interpolate(podP, [0, 1], [0.85, 1])})`,
-        transformOrigin: `${PCX}px 850px`,
-      }}>
-        <div style={{ position: "absolute", left: PCX - 250, top: 868, width: 500, height: 80, borderRadius: "50%", background: "radial-gradient(ellipse, rgba(40,120,90,0.18) 0%, transparent 70%)", filter: "blur(6px)" }} />
-        <PodiumTier cx={PCX} topY={838} rx={232} thickness={44}
-          topColor="linear-gradient(180deg, #ffffff 0%, #eef7f2 100%)"
-          sideColor="linear-gradient(180deg, #e4f0ea 0%, #d2e7dd 100%)" />
-        <PodiumTier cx={PCX} topY={794} rx={160} thickness={40}
-          topColor="linear-gradient(180deg, #ffffff 0%, #eafaf2 100%)"
-          sideColor="linear-gradient(180deg, #ddefe6 0%, #cde6da 100%)"
-          ringColor="rgba(37,211,102,0.4)" />
+      <div style={{ position: "absolute", left: 1100, top: 110, zIndex: 5 }}>
+        <TiltedPhone delay={15} />
       </div>
 
-      {/* FLOATING GLASS TILES */}
-      <FloatTile x={880} y={400} size={76} delay={46} frame={frame} phase={0}>
-        <WhatsAppLogo size={36} />
-      </FloatTile>
-      <FloatTile x={1592} y={300} size={70} delay={52} frame={frame} phase={20}>
-        <BellIcon />
-      </FloatTile>
-      <FloatTile x={1600} y={620} size={72} delay={58} frame={frame} phase={40}>
-        <svg width="30" height="30" viewBox="0 0 24 24" fill="none">
-          <circle cx="12" cy="12" r="10" fill="none" stroke={WA_TEAL} strokeWidth="2" />
-          <path d="M8 12l3 3 5-6" stroke={WA_TEAL} strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        </svg>
-      </FloatTile>
+      <LightCard delay={25} phase={1} iconBg="#22c55e" icon={Icons.Doc} title="Automated Invoices" subtitle="Send invoices instantly" left={860} top={340} />
+      <LightCard delay={35} phase={2.5} iconBg="#818cf8" icon={Icons.Bell} title="Smart Reminders" subtitle="Never miss a due date" left={890} top={600} />
+      
+      <LightCard delay={40} phase={3.5} iconBg="#3b82f6" icon={Icons.Money} title="Payment Alerts" subtitle="Instant payment notifications" left={1460} top={280} />
+      <LightCard delay={45} phase={1.5} iconBg="#22c55e" icon={Icons.Check} title="Payment Received" subtitle="Payment of ₹ 45,230.00 received. Thank you!" left={1540} top={520} />
+      <LightCard delay={55} phase={3.2} iconBg="#25d366" icon={Icons.WaWhite} title="On WhatsApp" subtitle="Real-time updates where your clients are active" left={1480} top={740} />
 
-      {/* 3D PHONE WITH WHATSAPP CHAT */}
-      <div style={{ position: "absolute", inset: 0, perspective: "1500px", zIndex: 9, pointerEvents: "none" }}>
-        <div style={{
-          position: "absolute", left: PCX - 172, top: 168, width: 344, height: 624,
-          transform: `translateY(${phoneRise + phoneFloat}px) rotateY(-9deg) rotateX(3deg)`,
-          transformOrigin: "center center", opacity: phoneOp,
-          borderRadius: 42, background: "#0c1a16",
-          padding: 9,
-          boxShadow: [
-            "0 50px 110px rgba(20,70,50,0.28)",
-            "0 18px 48px rgba(20,70,50,0.16)",
-            "inset 0 2px 0 rgba(255,255,255,0.15)",
-          ].join(","),
-        }}>
-          {/* screen */}
-          <div style={{ width: "100%", height: "100%", borderRadius: 34, overflow: "hidden", background: CHAT_BG, display: "flex", flexDirection: "column", position: "relative" }}>
-            {/* WhatsApp header */}
-            <div style={{ background: `linear-gradient(180deg, ${WA_TEAL} 0%, ${WA_HEADER} 100%)`, padding: "16px 14px 12px", display: "flex", alignItems: "center", gap: 10, flexShrink: 0 }}>
-              <svg width="9" height="16" viewBox="0 0 9 16" fill="none" style={{ flexShrink: 0 }}><path d="M7 1L1 8l6 7" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
-              <div style={{ width: 38, height: 38, borderRadius: "50%", background: "rgba(255,255,255,0.18)", display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <span style={{ fontFamily: inter, fontSize: 13, fontWeight: 800, color: "#fff" }}>C&L</span>
-              </div>
-              <div style={{ flex: 1, minWidth: 0 }}>
-                <div style={{ fontFamily: inter, fontSize: 14, fontWeight: 700, color: "#fff", lineHeight: 1.2 }}>C&L Accounts Book</div>
-                <div style={{ fontFamily: inter, fontSize: 10.5, color: "rgba(255,255,255,0.75)" }}>online</div>
-              </div>
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2"><path d="M23 7l-7 5 7 5V7zM1 5h15v14H1z" /></svg>
-            </div>
-
-            {/* chat area */}
-            <div style={{
-              flex: 1, padding: "16px 12px 14px", display: "flex", flexDirection: "column", justifyContent: "flex-start",
-              backgroundImage: "radial-gradient(circle, rgba(0,0,0,0.025) 1px, transparent 1px)", backgroundSize: "16px 16px",
-            }}>
-              {/* date pill */}
-              <div style={{ alignSelf: "center", background: "rgba(255,255,255,0.85)", borderRadius: 8, padding: "3px 10px", marginBottom: 14, opacity: easeOutCubic(prog(frame, 34, 48)) }}>
-                <span style={{ fontFamily: inter, fontSize: 9.5, color: "#5a6b63", fontWeight: 600 }}>TODAY</span>
-              </div>
-              <Bubble isUser={false} delay={42} frame={frame} time="10:24" text="🧾 Invoice INV-2026-0847 created — ₹17,750" />
-              <Bubble isUser={false} delay={54} frame={frame} time="10:25" text="💳 Payment received — ₹24,500 for INV-2024-001" />
-              <Bubble isUser={true} delay={66} frame={frame} time="10:26" text="Perfect, thank you! 👍" />
-              <Bubble isUser={false} delay={80} frame={frame} time="10:26" text="🔔 Reminder: GST return due in 3 days" />
-            </div>
-
-            {/* input bar */}
-            <div style={{ padding: "8px 10px", display: "flex", alignItems: "center", gap: 8, flexShrink: 0, opacity: easeOutCubic(prog(frame, 90, 104)) }}>
-              <div style={{ flex: 1, background: "#fff", borderRadius: 20, padding: "8px 14px", display: "flex", alignItems: "center" }}>
-                <span style={{ fontFamily: inter, fontSize: 12, color: "#9aa8a2" }}>Type a message</span>
-              </div>
-              <div style={{ width: 36, height: 36, borderRadius: "50%", background: WA_GREEN, display: "flex", alignItems: "center", justifyContent: "center", flexShrink: 0 }}>
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="#fff"><path d="M2 21l21-9L2 3v7l15 2-15 2z" /></svg>
-              </div>
-            </div>
-          </div>
-          {/* notch */}
-          <div style={{ position: "absolute", top: 16, left: "50%", transform: "translateX(-50%)", width: 96, height: 20, borderRadius: 12, background: "#0c1a16" }} />
-        </div>
-      </div>
     </AbsoluteFill>
   );
 };
